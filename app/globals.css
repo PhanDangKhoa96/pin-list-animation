@@ -1,0 +1,47 @@
+@import "tailwindcss";
+
+@theme {
+    --font-geist: var(--font-geist, system-ui, sans-serif);
+}
+
+@layer base {
+    * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+    }
+    *,
+    ::after,
+    ::before,
+    ::backdrop,
+    ::file-selector-button {
+        border-color: var(--color-gray-200, currentcolor);
+    }
+
+    button:not(:disabled),
+    [role="button"]:not(:disabled) {
+        cursor: pointer;
+    }
+}
+
+@layer base {
+    /* No rubber-band bounce or scroll chaining at the page edges. */
+    html,
+    body {
+        overscroll-behavior: none;
+    }
+}
+
+/* Clicks during a transition reach the live page instead of the overlay. */
+::view-transition {
+    pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+        animation-duration: 0s !important;
+        animation-delay: 0s !important;
+    }
+}
