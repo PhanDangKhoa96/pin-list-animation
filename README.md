@@ -1,8 +1,8 @@
-# Animation Boilerplate
+# KP Playground - Pin List
 
-Description go here
+A personal experiment by Khoa Phan exploring an expanding pin list animation, where a collapsed pinned-message bar morphs into a full panel, built with Next.js and Tailwind CSS.
 
-![Add your image here](IMAGE_LINK_GO_HERE)
+![Add your image here](https://pin-list-animation.vercel.app)
 
 ## Built with
 
