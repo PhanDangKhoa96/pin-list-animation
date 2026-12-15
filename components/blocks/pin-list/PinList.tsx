@@ -201,7 +201,7 @@ const settle = (tucked: {x: number} | {y: number}) => ({
 });
 
 const SectionHeader = ({title, action}: {title: string; action: string}) => (
-    <div className="flex items-center justify-between border-b border-neutral-100 px-3 py-2.5 text-[12.5px]">
+    <div className="flex shrink-0 items-center justify-between border-b border-neutral-100 px-3 py-2.5 text-[12.5px]">
         <motion.span
             className="font-semibold text-neutral-900"
             {...settle({x: 4})}>
@@ -325,24 +325,11 @@ const PinList = () => {
                                 <motion.div
                                     key="header"
                                     role="presentation"
-                                    className="overflow-hidden"
-                                    initial={{height: 0, opacity: 0}}
-                                    animate={{
-                                        height: "auto",
-                                        opacity: 1,
-                                        transition: {
-                                            ...spring,
-                                            opacity: fade,
-                                        },
-                                    }}
-                                    exit={{
-                                        height: 0,
-                                        opacity: 0,
-                                        transition: {
-                                            ...spring,
-                                            opacity: swap(false),
-                                        },
-                                    }}>
+                                    className="flex flex-col justify-end overflow-hidden"
+                                    initial={{height: 0}}
+                                    animate={{height: "auto"}}
+                                    exit={{height: 0}}
+                                    transition={spring}>
                                     <SectionHeader
                                         title="Pin list"
                                         action="View board"
