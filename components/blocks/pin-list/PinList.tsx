@@ -1,7 +1,13 @@
 "use client";
 
 import {AnimatePresence, motion, type Transition} from "motion/react";
-import {useEffect, useLayoutEffect, useRef, useState} from "react";
+import {
+    type ReactNode,
+    useEffect,
+    useLayoutEffect,
+    useRef,
+    useState,
+} from "react";
 import {cn} from "@/lib/utilities/cn";
 import {pins, type Pin} from "./data";
 
@@ -193,56 +199,62 @@ const FirstPin = ({
     );
 };
 
-// The reminders card's texts move into place while it scales up. They follow that
-// card's "tucked" and "rest" states and do nothing anywhere else.
-const riseFrom = (x: number) => ({
-    tucked: {x, y: "50%"},
-    rest: {x: 0, y: "0%"},
-});
-const dropIn = {tucked: {y: -2}, rest: {y: 0}};
-
-// The outer line cuts the text off while it rises. Its side padding leaves room
-// for the x offset.
-const HeaderText = ({
-    x,
-    className,
-    children,
-}: {
-    x: number;
-    className: string;
-    children: string;
-}) => (
-    <span className="-mx-1 overflow-hidden px-1">
-        <motion.span
-            className={cn("block", className)}
-            variants={riseFrom(x)}
-            transition={spring}>
-            {children}
-        </motion.span>
-    </span>
-);
-
-const SectionHeader = ({title, action}: {title: string; action: string}) => (
-    <div className="flex shrink-0 items-center justify-between border-b border-neutral-100 px-3 py-2.5 text-[12.5px]">
-        <HeaderText x={2} className="font-semibold text-neutral-900">
-            {title}
-        </HeaderText>
-        <HeaderText x={-2} className="text-neutral-500">
-            {action}
-        </HeaderText>
+const TitleRow = ({title, action}: {title: ReactNode; action: ReactNode}) => (
+    <div className="flex items-center justify-between px-3 py-2.5 text-[12.5px]">
+        <span className="font-semibold text-neutral-900">{title}</span>
+        <span className="text-neutral-500">{action}</span>
     </div>
 );
 
+const DIVIDER = "border-b border-neutral-100";
+
+// Moves into place while the reminders card scales up. This and the title row
+// below follow that card's "tucked" and "rest" states, and stay put without it.
+const Settle = ({
+    x = 0,
+    y = 0,
+    children,
+}: {
+    x?: number;
+    y?: number;
+    children: string;
+}) => (
+    <motion.span
+        className="block"
+        variants={{tucked: {x, y}, rest: {x: 0, y: 0}}}
+        transition={spring}>
+        {children}
+    </motion.span>
+);
+
+// The title row opens from no height to its own. A grid track needs no measuring,
+// which the card's scale would throw off, and never grows past its content.
 const Reminders = () => (
     <>
-        <SectionHeader title="Upcoming reminders" action="View calendar" />
-        <motion.p
-            className="py-3 text-center text-[12.5px] text-neutral-500"
-            variants={dropIn}
+        <motion.div
+            className={cn("grid", DIVIDER)}
+            variants={{
+                tucked: {gridTemplateRows: "0fr"},
+                rest: {gridTemplateRows: "1fr"},
+            }}
             transition={spring}>
-            No upcoming reminder yet
-        </motion.p>
+            <div className="overflow-hidden">
+                <TitleRow
+                    title={<Settle x={2}>Upcoming reminders</Settle>}
+                    action={<Settle x={-2}>View calendar</Settle>}
+                />
+            </div>
+        </motion.div>
+        <div className="py-3 text-center text-[12.5px] text-neutral-500">
+            <Settle y={-2}>No upcoming reminder yet</Settle>
+        </div>
     </>
+);
+
+const PinListHeader = () => (
+    <div className={cn("shrink-0", DIVIDER)}>
+        <TitleRow title="Pin list" action="View board" />
+    </div>
 );
 
 const shadow = (alpha: number) => `0 2px 10px rgb(0 0 0 / ${alpha})`;
@@ -252,30 +264,33 @@ const remindersCard = {
     rest: {scale: 1, boxShadow: shadow(0.08)},
 };
 
-// Shows the reminders card down to 20px under the pin list card's top edge; it
-// is taller than the closed bar and would stick out below. Closed, the clip also
-// starts 1px in, so no sliver shows when the top edge falls between pixels.
+// Keeps the reminders card out of sight below the pin list card's top edge.
+// Closed, the clip also starts 1px in, so no sliver shows when the top edge falls
+// between pixels.
 const clip = (top: number) => `inset(${top}px -20px -20px -20px)`;
 
 // The card scales in place from its top edge, while the outer element grows to
-// push the pin list card down off it.
+// push the pin list card down off it. The invisible copy gives the outer element
+// its full height, whatever the opening title row is doing.
 const RemindersCard = () => (
     <motion.div
+        className="relative"
         initial={{height: 0, clipPath: clip(1)}}
         animate={{height: "auto", clipPath: clip(-20)}}
         exit={{height: 0, clipPath: clip(1)}}
         transition={spring}>
-        <div className="pb-2">
-            <motion.div
-                className="pointer-events-auto origin-top rounded-[10px] bg-white"
-                variants={remindersCard}
-                initial="tucked"
-                animate="rest"
-                exit="tucked"
-                transition={spring}>
-                <Reminders />
-            </motion.div>
+        <div className="invisible pb-2" aria-hidden>
+            <Reminders />
         </div>
+        <motion.div
+            className="pointer-events-auto absolute inset-x-0 top-0 origin-top overflow-hidden rounded-[10px] bg-white"
+            variants={remindersCard}
+            initial="tucked"
+            animate="rest"
+            exit="tucked"
+            transition={spring}>
+            <Reminders />
+        </motion.div>
     </motion.div>
 );
 
@@ -289,7 +304,7 @@ const OpenSize = () => (
         <div className="pb-2">
             <Reminders />
         </div>
-        <SectionHeader title="Pin list" action="View board" />
+        <PinListHeader />
         {pins.map((pin, i) => (
             <div key={pin.id} className={cn(i > 0 && "border-t")}>
                 <PinRow pin={pin} />
@@ -351,10 +366,7 @@ const PinList = () => {
                                     animate={{height: "auto"}}
                                     exit={{height: 0}}
                                     transition={spring}>
-                                    <SectionHeader
-                                        title="Pin list"
-                                        action="View board"
-                                    />
+                                    <PinListHeader />
                                 </motion.div>
                             )}
                         </AnimatePresence>
