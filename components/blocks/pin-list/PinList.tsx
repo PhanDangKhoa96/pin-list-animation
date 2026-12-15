@@ -11,15 +11,15 @@ import {
 import {cn} from "@/lib/utilities/cn";
 import {pins, type Pin} from "./data";
 
-const spring: Transition = {type: "spring", duration: 0.75, bounce: 0.12};
-const fade: Transition = {duration: 0.33, ease: [0.23, 1, 0.32, 1]};
+const spring: Transition = {type: "spring", duration: 0.63, bounce: 0.12};
+const fade: Transition = {duration: 0.28, ease: [0.23, 1, 0.32, 1]};
 
 const card = "rounded-[10px] bg-white shadow-[0_2px_10px_rgb(0_0_0/0.08)]";
 
 // The first pin's closing ellipsis and +1 pill swap places with the end of its
 // title: one side leaves before the other arrives, so they never overlap.
 const swap = (entering: boolean): Transition =>
-    entering ? {...fade, delay: 0.15} : {...fade, duration: 0.15};
+    entering ? {...fade, delay: 0.13} : {...fade, duration: 0.13};
 
 const PinIcon = () => (
     <svg
@@ -415,11 +415,11 @@ const PinList = () => {
                                 animate={{
                                     opacity: 1,
                                     y: 0,
-                                    transition: {...spring, delay: 0.11},
+                                    transition: {...spring, delay: 0.09},
                                 }}
                                 exit={{
                                     opacity: 0,
-                                    transition: {duration: 0.18},
+                                    transition: {duration: 0.15},
                                 }}>
                                 <button
                                     type="button"
