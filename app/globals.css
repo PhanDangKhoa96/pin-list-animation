@@ -25,6 +25,11 @@
 }
 
 @layer base {
+    /* Light theme only; "only" also blocks browser auto-dark. */
+    html {
+        color-scheme: only light;
+    }
+
     /* No rubber-band bounce or scroll chaining at the page edges. */
     html,
     body {

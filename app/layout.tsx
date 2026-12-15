@@ -1,4 +1,4 @@
-import type {Metadata} from "next";
+import type {Metadata, Viewport} from "next";
 import "./globals.css";
 import {cn} from "@/lib/utilities/cn";
 import {MotionProvider} from "@/components/global/MotionProvider";
@@ -10,6 +10,10 @@ export const metadata: Metadata = {
         "A personal experiment by Khoa Phan exploring an expanding pin list animation, where a collapsed pinned-message bar morphs into a full panel, built with Next.js and Tailwind CSS.",
 };
 
+export const viewport: Viewport = {
+    colorScheme: "only light",
+};
+
 export default function RootLayout({
     children,
 }: Readonly<{
@@ -17,7 +21,12 @@ export default function RootLayout({
 }>) {
     return (
         <html lang="en">
-            <body className={cn("antialiased", geist.variable, "font-geist")}>
+            <body
+                className={cn(
+                    "bg-[#e2e9f1] antialiased",
+                    geist.variable,
+                    "font-geist"
+                )}>
                 <MotionProvider>
                     {children}
                 </MotionProvider>

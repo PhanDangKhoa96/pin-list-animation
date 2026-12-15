@@ -12,9 +12,9 @@ const bubbles = [
 
 export default function Home() {
     return (
-        <main className="grid min-h-dvh place-items-center bg-neutral-950 p-4">
-            <div className="relative h-[min(844px,calc(100dvh-2rem))] w-[min(390px,calc(100vw-2rem))] overflow-hidden rounded-[44px] bg-[#e2e9f1] shadow-2xl ring-8 ring-neutral-800">
-                <header className="flex h-[84px] items-end gap-3 bg-gradient-to-r from-[#0068ff] to-[#0190f3] px-4 pb-3 text-white">
+        <main className="flex min-h-dvh flex-col">
+            <header className="bg-gradient-to-r from-[#0068ff] to-[#0190f3] text-white">
+                <div className="mx-auto flex h-[84px] w-full max-w-[430px] items-end gap-3 px-4 pb-3">
                     <svg
                         viewBox="0 0 24 24"
                         className="mb-1 size-5"
@@ -32,9 +32,11 @@ export default function Home() {
                         <p className="text-[17px] font-medium">Group chat</p>
                         <p className="text-[11px] opacity-70">5 members</p>
                     </div>
-                </header>
+                </div>
+            </header>
 
-                <div className="flex flex-col gap-4 px-4 pt-20">
+            <div className="relative mx-auto w-full max-w-[430px] flex-1">
+                <div className="flex flex-col gap-4 px-4 pt-20 pb-4">
                     {bubbles.map((b, i) => (
                         <div
                             key={i}
@@ -47,11 +49,13 @@ export default function Home() {
                     ))}
                 </div>
 
-                <div className="absolute inset-x-0 bottom-0 flex h-16 items-center bg-white px-4 text-[15px] text-neutral-400">
+                <PinList />
+            </div>
+
+            <div className="sticky bottom-0 bg-white text-[15px] text-neutral-400">
+                <div className="mx-auto flex h-16 w-full max-w-[430px] items-center px-4">
                     Message
                 </div>
-
-                <PinList />
             </div>
         </main>
     );

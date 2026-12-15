@@ -109,7 +109,7 @@ const PinList = () => {
                     <motion.button
                         key="backdrop"
                         aria-label="Close pin list"
-                        className="absolute inset-0 z-30 cursor-default bg-black/55"
+                        className="fixed inset-0 z-30 cursor-default bg-black/55"
                         initial={{opacity: 0}}
                         animate={{opacity: 1}}
                         exit={{opacity: 0}}
@@ -119,7 +119,7 @@ const PinList = () => {
                 )}
             </AnimatePresence>
 
-            <div className="absolute inset-x-1.5 top-[88px] z-40">
+            <div className="absolute inset-x-1.5 top-1 z-40">
                 <motion.div
                     className="relative overflow-hidden rounded-[10px] bg-white shadow-[0_2px_10px_rgb(0_0_0/0.08)]"
                     initial={false}
