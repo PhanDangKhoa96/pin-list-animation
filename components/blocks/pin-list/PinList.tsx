@@ -8,28 +8,12 @@ import {pins, type Pin} from "./data";
 const spring: Transition = {type: "spring", duration: 0.42, bounce: 0.12};
 const fade: Transition = {duration: 0.18, ease: [0.23, 1, 0.32, 1]};
 
-const useHeight = (open: boolean) => {
-    const ref = useRef<HTMLDivElement>(null);
-    const [height, setHeight] = useState<number | "auto">("auto");
+const card = "rounded-[10px] bg-white shadow-[0_2px_10px_rgb(0_0_0/0.08)]";
 
-    useLayoutEffect(() => {
-        const node = ref.current;
-        if (!node) return;
-        const observer = new ResizeObserver(([entry]) =>
-            setHeight(entry.borderBoxSize[0].blockSize)
-        );
-        observer.observe(node);
-        return () => observer.disconnect();
-    }, []);
-
-    // The observer reports a frame late; measuring here starts the height
-    // spring together with the pin morph, so the pin doesn't wobble.
-    useLayoutEffect(() => {
-        if (ref.current) setHeight(ref.current.getBoundingClientRect().height);
-    }, [open]);
-
-    return [ref, height] as const;
-};
+// The first pin's closing ellipsis and +1 pill swap places with the end of its
+// title: one side leaves before the other arrives, so they never overlap.
+const swap = (entering: boolean): Transition =>
+    entering ? {...fade, delay: 0.08} : {...fade, duration: 0.08};
 
 const PinIcon = () => (
     <svg
@@ -44,49 +28,170 @@ const PinIcon = () => (
     </svg>
 );
 
+const chevron = {down: "M3 4.5L6 7.5L9 4.5", up: "M3 7.5L6 4.5L9 7.5"};
+
+// Flips through flat instead of rotating, which looks broken at this size.
 const Chevron = ({open}: {open: boolean}) => (
-    <motion.svg
+    <svg
         viewBox="0 0 12 12"
         className="size-3"
         fill="none"
         stroke="currentColor"
         strokeWidth={1.5}
-        animate={{rotate: open ? 180 : 0}}
-        transition={spring}
         aria-hidden>
-        <path d="m3 4.5 3 3 3-3" strokeLinecap="round" strokeLinejoin="round" />
-    </motion.svg>
+        <motion.path
+            initial={{d: chevron.down}}
+            animate={{d: open ? chevron.up : chevron.down}}
+            transition={spring}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+        />
+    </svg>
 );
 
-const PinRow = ({
-    pin,
-    collapsed,
-    morph,
-}: {
-    pin: Pin;
-    collapsed?: boolean;
-    morph?: boolean;
-}) => (
-    <motion.div
-        layoutId={morph ? "pin-morph" : undefined}
-        layout="position"
-        transition={spring}
-        className="flex min-w-0 flex-1 items-center gap-3">
+const pinText = {
+    title: "text-[14px] leading-[18px] text-neutral-900",
+    author: "mt-0.5 truncate text-[12px] text-neutral-500",
+};
+
+const PinRow = ({pin}: {pin: Pin}) => (
+    <div className="flex items-center gap-3 px-3 py-2.5">
         <PinIcon />
         <div className="min-w-0 flex-1">
-            <p
-                className={cn(
-                    "text-[14px] leading-[18px] text-neutral-900",
-                    collapsed ? "truncate" : "line-clamp-2"
-                )}>
-                {pin.title}
-            </p>
-            <p className="mt-0.5 truncate text-[12px] text-neutral-500">
-                {pin.author}
-            </p>
+            <p className={cn("line-clamp-2", pinText.title)}>{pin.title}</p>
+            <p className={pinText.author}>{pin.author}</p>
         </div>
-    </motion.div>
+    </div>
 );
+
+const PILL_GAP = 12;
+
+// Where the first line has to stop, in px, to leave room for "…" and the pill.
+// Null when the whole title fits.
+const measureCut = (title: HTMLElement, ellipsis: number, pill: number) => {
+    const text = title.firstChild;
+    if (!text?.textContent) return null;
+    const {left, width} = title.getBoundingClientRect();
+    const limit = width - (pill ? pill + PILL_GAP : 0);
+    const range = document.createRange();
+    let firstTop: number | undefined;
+    let cut = 0;
+    for (let i = 0; i < text.textContent.length; i++) {
+        range.setStart(text, i);
+        range.setEnd(text, i + 1);
+        const rect = range.getBoundingClientRect();
+        firstTop ??= rect.top;
+        const right = rect.right - left;
+        if (rect.top > firstTop + 1 || right > limit) return cut;
+        const isSpace = text.textContent[i].trim() === "";
+        if (!isSpace && right + ellipsis <= limit) cut = right;
+    }
+    return null;
+};
+
+// One element in both states: the title is always laid out at its open width,
+// and closing only hides its second line and the end of its first.
+const FirstPin = ({
+    pin,
+    more,
+    open,
+    onOpen,
+}: {
+    pin: Pin;
+    more: number;
+    open: boolean;
+    onOpen: () => void;
+}) => {
+    const titleRef = useRef<HTMLParagraphElement>(null);
+    const ellipsisRef = useRef<HTMLSpanElement>(null);
+    const pillRef = useRef<HTMLSpanElement>(null);
+    const [cut, setCut] = useState<number | null>();
+
+    useLayoutEffect(() => {
+        const title = titleRef.current;
+        if (!title) return;
+        const measure = () =>
+            setCut(
+                measureCut(
+                    title,
+                    ellipsisRef.current?.getBoundingClientRect().width ?? 0,
+                    pillRef.current?.getBoundingClientRect().width ?? 0
+                )
+            );
+        measure();
+        const observer = new ResizeObserver(measure);
+        observer.observe(title);
+        document.fonts.ready.then(measure);
+        return () => observer.disconnect();
+    }, [pin.title, more]);
+
+    // Until measured (server HTML), stop the title roughly where the pill is.
+    const stop = cut === undefined ? "calc(100% - 62px)" : `${cut}px`;
+    const mask =
+        cut === null
+            ? undefined
+            : `linear-gradient(to right, #000 ${stop}, rgb(0 0 0 / var(--tail)) ${stop})`;
+
+    return (
+        <div className="relative flex items-center gap-3 px-3 py-2.5">
+            <PinIcon />
+            <div className="min-w-0 flex-1">
+                <motion.div
+                    className="relative overflow-hidden"
+                    initial={false}
+                    animate={{height: open ? "auto" : 18}}
+                    transition={spring}>
+                    <motion.p
+                        ref={titleRef}
+                        className={cn("line-clamp-2", pinText.title)}
+                        style={{maskImage: mask}}
+                        initial={false}
+                        animate={{"--tail": open ? 1 : 0}}
+                        transition={swap(open)}>
+                        {pin.title}
+                    </motion.p>
+                    <motion.span
+                        ref={ellipsisRef}
+                        className={cn("absolute top-0", pinText.title)}
+                        style={{
+                            left: cut ?? 0,
+                            visibility: cut == null ? "hidden" : undefined,
+                        }}
+                        initial={false}
+                        animate={{opacity: open ? 0 : 1}}
+                        transition={swap(!open)}
+                        aria-hidden>
+                        …
+                    </motion.span>
+                </motion.div>
+                <p className={pinText.author}>{pin.author}</p>
+            </div>
+            {more > 0 && (
+                <div className="pointer-events-none absolute inset-y-0 right-3 flex items-center">
+                    <motion.span
+                        ref={pillRef}
+                        className="flex items-center gap-1 rounded-full border border-neutral-300 px-2.5 py-0.5 text-[12.5px] text-neutral-700"
+                        initial={false}
+                        animate={{opacity: open ? 0 : 1}}
+                        transition={swap(!open)}
+                        aria-hidden={open}>
+                        +{more}
+                        <Chevron open={false} />
+                    </motion.span>
+                </div>
+            )}
+            {!open && (
+                <button
+                    type="button"
+                    onClick={onOpen}
+                    aria-expanded={false}
+                    aria-label="Expand pin list"
+                    className="absolute inset-0 rounded-[10px]"
+                />
+            )}
+        </div>
+    );
+};
 
 const SectionHeader = ({title, action}: {title: string; action: string}) => (
     <div className="flex items-center justify-between px-3 pt-3 pb-2 text-[12.5px]">
@@ -95,9 +200,67 @@ const SectionHeader = ({title, action}: {title: string; action: string}) => (
     </div>
 );
 
+const Reminders = () => (
+    <>
+        <SectionHeader title="Upcoming reminders" action="View calendar" />
+        <p className="pb-4 text-center text-[12.5px] text-neutral-500">
+            No upcoming reminder yet
+        </p>
+    </>
+);
+
+const shadow = (alpha: number) => `0 2px 10px rgb(0 0 0 / ${alpha})`;
+// Without its shadow, which would show around the closed bar.
+const tucked = {scale: 0.9, boxShadow: shadow(0)};
+
+// Shows the reminders card down to 20px under the pin list card's top edge; it
+// is taller than the closed bar and would stick out below. Closed, the clip also
+// starts 1px in, so no sliver shows when the top edge falls between pixels.
+const clip = (top: number) => `inset(${top}px -20px -20px -20px)`;
+
+// The card scales in place from its top edge, while the outer element grows to
+// push the pin list card down off it.
+const RemindersCard = () => (
+    <motion.div
+        initial={{height: 0, clipPath: clip(1)}}
+        animate={{height: "auto", clipPath: clip(-20)}}
+        exit={{height: 0, clipPath: clip(1)}}
+        transition={spring}>
+        <div className="pb-2">
+            <motion.div
+                className="pointer-events-auto origin-top rounded-[10px] bg-white"
+                initial={tucked}
+                animate={{scale: 1, boxShadow: shadow(0.08)}}
+                exit={tucked}
+                transition={spring}>
+                <Reminders />
+            </motion.div>
+        </div>
+    </motion.div>
+);
+
+const FOOTER =
+    "flex items-center justify-between px-3 pt-3 text-[13px] text-white";
+
+// Invisible copy of the open layout. It is what the page centres, so the top
+// edge is the same whether the list is open or closed.
+const OpenSize = () => (
+    <div className="invisible col-start-1 row-start-1" aria-hidden>
+        <div className="pb-2">
+            <Reminders />
+        </div>
+        <SectionHeader title="Pin list" action="View board" />
+        {pins.map((pin, i) => (
+            <div key={pin.id} className={cn(i > 0 && "border-t")}>
+                <PinRow pin={pin} />
+            </div>
+        ))}
+        <div className={FOOTER}>Edit</div>
+    </div>
+);
+
 const PinList = () => {
     const [open, setOpen] = useState(false);
-    const [contentRef, height] = useHeight(open);
     const [first, ...rest] = pins;
 
     useEffect(() => {
@@ -125,121 +288,129 @@ const PinList = () => {
                 )}
             </AnimatePresence>
 
-            <div className="relative z-40">
-                <motion.div
-                    className="relative overflow-hidden rounded-[10px] bg-white shadow-[0_2px_10px_rgb(0_0_0/0.08)]"
-                    initial={false}
-                    animate={{height}}
-                    transition={spring}>
-                    <div ref={contentRef}>
-                        <AnimatePresence mode="popLayout" initial={false}>
-                            {open ? (
+            <div className="grid">
+                <OpenSize />
+                <div className="pointer-events-none relative z-40 col-start-1 row-start-1 self-start">
+                    <AnimatePresence>
+                        {open && <RemindersCard key="reminders" />}
+                    </AnimatePresence>
+
+                    <div
+                        className={cn(
+                            "pointer-events-auto relative overflow-hidden",
+                            card
+                        )}
+                        role="list">
+                        <AnimatePresence initial={false}>
+                            {open && (
                                 <motion.div
-                                    key="expanded"
-                                    initial={{opacity: 0, y: -28}}
-                                    animate={{opacity: 1, y: 0}}
-                                    exit={{opacity: 0, y: -12}}
-                                    transition={spring}>
-                                    <SectionHeader
-                                        title="Upcoming reminders"
-                                        action="View calendar"
-                                    />
-                                    <p className="pb-4 text-center text-[12.5px] text-neutral-500">
-                                        No upcoming reminder yet
-                                    </p>
-                                    <div className="h-2 bg-[#e9edf2]" />
+                                    key="header"
+                                    role="presentation"
+                                    className="overflow-hidden"
+                                    initial={{height: 0, opacity: 0}}
+                                    animate={{
+                                        height: "auto",
+                                        opacity: 1,
+                                        transition: {
+                                            ...spring,
+                                            opacity: fade,
+                                        },
+                                    }}
+                                    exit={{
+                                        height: 0,
+                                        opacity: 0,
+                                        transition: {
+                                            ...spring,
+                                            opacity: swap(false),
+                                        },
+                                    }}>
                                     <SectionHeader
                                         title="Pin list"
                                         action="View board"
                                     />
-                                    <ul>
-                                        {[first, ...rest].map((pin, i) => (
-                                            <motion.li
-                                                key={pin.id}
-                                                className="flex border-b border-neutral-100 px-3 py-2.5 last:border-none"
-                                                initial={
-                                                    i === 0
-                                                        ? false
-                                                        : {opacity: 0, y: -8}
-                                                }
-                                                animate={{opacity: 1, y: 0}}
-                                                transition={{
-                                                    ...spring,
-                                                    delay: i * 0.03,
-                                                }}>
-                                                <PinRow
-                                                    pin={pin}
-                                                    morph={i === 0}
-                                                />
-                                            </motion.li>
-                                        ))}
-                                    </ul>
                                 </motion.div>
-                            ) : (
-                                <motion.button
-                                    key="collapsed"
-                                    type="button"
-                                    onClick={() => setOpen(true)}
-                                    aria-expanded={false}
-                                    aria-label="Expand pin list"
-                                    className="flex w-full items-center gap-3 px-3 py-2.5 text-left"
-                                    initial={{opacity: 0}}
-                                    animate={{opacity: 1}}
-                                    exit={{opacity: 0}}
-                                    transition={fade}>
-                                    <PinRow pin={first} collapsed morph />
-                                    {rest.length > 0 && (
-                                        <span className="flex shrink-0 items-center gap-1 rounded-full border border-neutral-300 px-2.5 py-0.5 text-[12.5px] text-neutral-700">
-                                            +{rest.length}
-                                            <Chevron open={false} />
-                                        </span>
-                                    )}
-                                </motion.button>
+                            )}
+                        </AnimatePresence>
+
+                        <div role="listitem">
+                            <FirstPin
+                                pin={first}
+                                more={rest.length}
+                                open={open}
+                                onOpen={() => setOpen(true)}
+                            />
+                        </div>
+
+                        <AnimatePresence initial={false}>
+                            {open && (
+                                <motion.div
+                                    key="rest"
+                                    role="presentation"
+                                    className="overflow-hidden"
+                                    initial={{height: 0}}
+                                    animate={{height: "auto"}}
+                                    exit={{height: 0}}
+                                    transition={spring}>
+                                    {rest.map((pin) => (
+                                        <div
+                                            key={pin.id}
+                                            role="listitem"
+                                            className="border-t border-neutral-100">
+                                            <PinRow pin={pin} />
+                                        </div>
+                                    ))}
+                                </motion.div>
                             )}
                         </AnimatePresence>
                     </div>
-                </motion.div>
 
-                <AnimatePresence>
-                    {open && (
-                        <motion.div
-                            key="footer"
-                            className="absolute inset-x-0 top-full flex items-center justify-between px-3 pt-3 text-[13px] text-white"
-                            initial={{opacity: 0, y: -10}}
-                            animate={{
-                                opacity: 1,
-                                y: 0,
-                                transition: {...spring, delay: 0.06},
-                            }}
-                            exit={{opacity: 0, transition: {duration: 0.1}}}>
-                            <button
-                                type="button"
-                                className="flex items-center gap-1.5">
-                                <svg
-                                    viewBox="0 0 16 16"
-                                    className="size-3.5"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    strokeWidth={1.4}
-                                    aria-hidden>
-                                    <path
-                                        d="M10.5 2.5 13.5 5.5 5.5 13.5H2.5v-3l8-8Z"
-                                        strokeLinejoin="round"
-                                    />
-                                </svg>
-                                Edit
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setOpen(false)}
-                                aria-expanded
-                                className="flex items-center gap-1.5">
-                                Collapse
-                                <Chevron open />
-                            </button>
-                        </motion.div>
-                    )}
-                </AnimatePresence>
+                    <AnimatePresence>
+                        {open && (
+                            <motion.div
+                                key="footer"
+                                className={cn(
+                                    "pointer-events-auto absolute inset-x-0 top-full",
+                                    FOOTER
+                                )}
+                                initial={{opacity: 0, y: -10}}
+                                animate={{
+                                    opacity: 1,
+                                    y: 0,
+                                    transition: {...spring, delay: 0.06},
+                                }}
+                                exit={{
+                                    opacity: 0,
+                                    transition: {duration: 0.1},
+                                }}>
+                                <button
+                                    type="button"
+                                    className="flex items-center gap-1.5">
+                                    <svg
+                                        viewBox="0 0 16 16"
+                                        className="size-3.5"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth={1.4}
+                                        aria-hidden>
+                                        <path
+                                            d="M10.5 2.5 13.5 5.5 5.5 13.5H2.5v-3l8-8Z"
+                                            strokeLinejoin="round"
+                                        />
+                                    </svg>
+                                    Edit
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setOpen(false)}
+                                    aria-expanded
+                                    className="flex items-center gap-1.5">
+                                    Collapse
+                                    <Chevron open />
+                                </button>
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
+                </div>
             </div>
         </>
     );
