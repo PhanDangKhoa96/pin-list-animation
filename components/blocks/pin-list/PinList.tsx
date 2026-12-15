@@ -208,21 +208,43 @@ const TitleRow = ({title, action}: {title: ReactNode; action: ReactNode}) => (
 
 const DIVIDER = "border-b border-neutral-100";
 
+// The pin list card covers the reminders text at both ends of the motion. Fading
+// in lasts as long as the card's spring, so it still shows once uncovered;
+// fading out is done by the time the text is covered again.
+const textFade = {
+    in: {duration: 0.63, ease: "easeOut"},
+    out: {duration: 0.15, ease: "easeOut"},
+} satisfies Record<string, Transition>;
+
 // Moves into place while the reminders card scales up. This and the title row
 // below follow that card's "tucked" and "rest" states, and stay put without it.
 const Settle = ({
     x = 0,
     y = 0,
+    fades = false,
     children,
 }: {
     x?: number;
     y?: number;
+    fades?: boolean;
     children: string;
 }) => (
     <motion.span
         className="block"
-        variants={{tucked: {x, y}, rest: {x: 0, y: 0}}}
-        transition={spring}>
+        variants={{
+            tucked: {
+                x,
+                y,
+                ...(fades && {opacity: 0}),
+                transition: {...spring, opacity: textFade.out},
+            },
+            rest: {
+                x: 0,
+                y: 0,
+                ...(fades && {opacity: 1}),
+                transition: {...spring, opacity: textFade.in},
+            },
+        }}>
         {children}
     </motion.span>
 );
@@ -246,7 +268,9 @@ const Reminders = () => (
             </div>
         </motion.div>
         <div className="py-3 text-center text-[12.5px] text-neutral-500">
-            <Settle y={-2}>No upcoming reminder yet</Settle>
+            <Settle y={-2} fades>
+                No upcoming reminder yet
+            </Settle>
         </div>
     </>
 );
