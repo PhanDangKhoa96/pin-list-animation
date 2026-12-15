@@ -8,7 +8,7 @@ import {pins, type Pin} from "./data";
 const spring: Transition = {type: "spring", duration: 0.42, bounce: 0.12};
 const fade: Transition = {duration: 0.18, ease: [0.23, 1, 0.32, 1]};
 
-const useHeight = () => {
+const useHeight = (open: boolean) => {
     const ref = useRef<HTMLDivElement>(null);
     const [height, setHeight] = useState<number | "auto">("auto");
 
@@ -21,6 +21,12 @@ const useHeight = () => {
         observer.observe(node);
         return () => observer.disconnect();
     }, []);
+
+    // The observer reports a frame late; measuring here starts the height
+    // spring together with the pin morph, so the pin doesn't wobble.
+    useLayoutEffect(() => {
+        if (ref.current) setHeight(ref.current.getBoundingClientRect().height);
+    }, [open]);
 
     return [ref, height] as const;
 };
@@ -91,7 +97,7 @@ const SectionHeader = ({title, action}: {title: string; action: string}) => (
 
 const PinList = () => {
     const [open, setOpen] = useState(false);
-    const [contentRef, height] = useHeight();
+    const [contentRef, height] = useHeight(open);
     const [first, ...rest] = pins;
 
     useEffect(() => {
@@ -119,7 +125,7 @@ const PinList = () => {
                 )}
             </AnimatePresence>
 
-            <div className="absolute inset-x-1.5 top-1 z-40">
+            <div className="relative z-40">
                 <motion.div
                     className="relative overflow-hidden rounded-[10px] bg-white shadow-[0_2px_10px_rgb(0_0_0/0.08)]"
                     initial={false}
@@ -198,7 +204,7 @@ const PinList = () => {
                     {open && (
                         <motion.div
                             key="footer"
-                            className="flex items-center justify-between px-3 pt-3 text-[13px] text-white"
+                            className="absolute inset-x-0 top-full flex items-center justify-between px-3 pt-3 text-[13px] text-white"
                             initial={{opacity: 0, y: -10}}
                             animate={{
                                 opacity: 1,
