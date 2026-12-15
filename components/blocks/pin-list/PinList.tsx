@@ -5,15 +5,15 @@ import {useEffect, useLayoutEffect, useRef, useState} from "react";
 import {cn} from "@/lib/utilities/cn";
 import {pins, type Pin} from "./data";
 
-const spring: Transition = {type: "spring", duration: 0.42, bounce: 0.12};
-const fade: Transition = {duration: 0.18, ease: [0.23, 1, 0.32, 1]};
+const spring: Transition = {type: "spring", duration: 0.5, bounce: 0.12};
+const fade: Transition = {duration: 0.22, ease: [0.23, 1, 0.32, 1]};
 
 const card = "rounded-[10px] bg-white shadow-[0_2px_10px_rgb(0_0_0/0.08)]";
 
 // The first pin's closing ellipsis and +1 pill swap places with the end of its
 // title: one side leaves before the other arrives, so they never overlap.
 const swap = (entering: boolean): Transition =>
-    entering ? {...fade, delay: 0.08} : {...fade, duration: 0.08};
+    entering ? {...fade, delay: 0.1} : {...fade, duration: 0.1};
 
 const PinIcon = () => (
     <svg
@@ -196,7 +196,7 @@ const FirstPin = ({
 // The reminders card's texts move into place while it scales up. They follow that
 // card's "tucked" and "rest" states and do nothing anywhere else.
 const riseFrom = (x: number) => ({
-    tucked: {x, y: "100%"},
+    tucked: {x, y: "50%"},
     rest: {x: 0, y: "0%"},
 });
 const dropIn = {tucked: {y: -4}, rest: {y: 0}};
@@ -403,11 +403,11 @@ const PinList = () => {
                                 animate={{
                                     opacity: 1,
                                     y: 0,
-                                    transition: {...spring, delay: 0.06},
+                                    transition: {...spring, delay: 0.07},
                                 }}
                                 exit={{
                                     opacity: 0,
-                                    transition: {duration: 0.1},
+                                    transition: {duration: 0.12},
                                 }}>
                                 <button
                                     type="button"
