@@ -1,7 +1,6 @@
 import type {Metadata} from "next";
 import "./globals.css";
 import {cn} from "@/lib/utilities/cn";
-import {Header} from "@/components/global/Header";
 import {MotionProvider} from "@/components/global/MotionProvider";
 import {geist} from "@/lib/fonts";
 
@@ -20,7 +19,6 @@ export default function RootLayout({
         <html lang="en">
             <body className={cn("antialiased", geist.variable, "font-geist")}>
                 <MotionProvider>
-                    <Header />
                     {children}
                 </MotionProvider>
             </body>
