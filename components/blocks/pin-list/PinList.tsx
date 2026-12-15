@@ -199,7 +199,7 @@ const riseFrom = (x: number) => ({
     tucked: {x, y: "50%"},
     rest: {x: 0, y: "0%"},
 });
-const dropIn = {tucked: {y: -4}, rest: {y: 0}};
+const dropIn = {tucked: {y: -2}, rest: {y: 0}};
 
 // The outer line cuts the text off while it rises. Its side padding leaves room
 // for the x offset.
@@ -224,10 +224,10 @@ const HeaderText = ({
 
 const SectionHeader = ({title, action}: {title: string; action: string}) => (
     <div className="flex shrink-0 items-center justify-between border-b border-neutral-100 px-3 py-2.5 text-[12.5px]">
-        <HeaderText x={4} className="font-semibold text-neutral-900">
+        <HeaderText x={2} className="font-semibold text-neutral-900">
             {title}
         </HeaderText>
-        <HeaderText x={-4} className="text-neutral-500">
+        <HeaderText x={-2} className="text-neutral-500">
             {action}
         </HeaderText>
     </div>
