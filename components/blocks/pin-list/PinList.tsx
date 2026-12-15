@@ -193,23 +193,43 @@ const FirstPin = ({
     );
 };
 
-// Offsets that settle to 0 while the reminders card scales up. They follow that
+// The reminders card's texts move into place while it scales up. They follow that
 // card's "tucked" and "rest" states and do nothing anywhere else.
-const settle = (tucked: {x: number} | {y: number}) => ({
-    variants: {tucked, rest: {x: 0, y: 0}},
-    transition: spring,
+const riseFrom = (x: number) => ({
+    tucked: {x, y: "100%"},
+    rest: {x: 0, y: "0%"},
 });
+const dropIn = {tucked: {y: -4}, rest: {y: 0}};
+
+// The outer line cuts the text off while it rises. Its side padding leaves room
+// for the x offset.
+const HeaderText = ({
+    x,
+    className,
+    children,
+}: {
+    x: number;
+    className: string;
+    children: string;
+}) => (
+    <span className="-mx-1 overflow-hidden px-1">
+        <motion.span
+            className={cn("block", className)}
+            variants={riseFrom(x)}
+            transition={spring}>
+            {children}
+        </motion.span>
+    </span>
+);
 
 const SectionHeader = ({title, action}: {title: string; action: string}) => (
     <div className="flex shrink-0 items-center justify-between border-b border-neutral-100 px-3 py-2.5 text-[12.5px]">
-        <motion.span
-            className="font-semibold text-neutral-900"
-            {...settle({x: 4})}>
+        <HeaderText x={4} className="font-semibold text-neutral-900">
             {title}
-        </motion.span>
-        <motion.span className="text-neutral-500" {...settle({x: -4})}>
+        </HeaderText>
+        <HeaderText x={-4} className="text-neutral-500">
             {action}
-        </motion.span>
+        </HeaderText>
     </div>
 );
 
@@ -218,7 +238,8 @@ const Reminders = () => (
         <SectionHeader title="Upcoming reminders" action="View calendar" />
         <motion.p
             className="py-3 text-center text-[12.5px] text-neutral-500"
-            {...settle({y: -4})}>
+            variants={dropIn}
+            transition={spring}>
             No upcoming reminder yet
         </motion.p>
     </>
