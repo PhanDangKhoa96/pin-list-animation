@@ -193,25 +193,43 @@ const FirstPin = ({
     );
 };
 
+// Offsets that settle to 0 while the reminders card scales up. They follow that
+// card's "tucked" and "rest" states and do nothing anywhere else.
+const settle = (tucked: {x: number} | {y: number}) => ({
+    variants: {tucked, rest: {x: 0, y: 0}},
+    transition: spring,
+});
+
 const SectionHeader = ({title, action}: {title: string; action: string}) => (
-    <div className="flex items-center justify-between px-3 pt-3 pb-2 text-[12.5px]">
-        <span className="font-semibold text-neutral-900">{title}</span>
-        <span className="text-neutral-500">{action}</span>
+    <div className="flex items-center justify-between border-b border-neutral-100 px-3 py-2.5 text-[12.5px]">
+        <motion.span
+            className="font-semibold text-neutral-900"
+            {...settle({x: 4})}>
+            {title}
+        </motion.span>
+        <motion.span className="text-neutral-500" {...settle({x: -4})}>
+            {action}
+        </motion.span>
     </div>
 );
 
 const Reminders = () => (
     <>
         <SectionHeader title="Upcoming reminders" action="View calendar" />
-        <p className="pb-4 text-center text-[12.5px] text-neutral-500">
+        <motion.p
+            className="py-3 text-center text-[12.5px] text-neutral-500"
+            {...settle({y: -4})}>
             No upcoming reminder yet
-        </p>
+        </motion.p>
     </>
 );
 
 const shadow = (alpha: number) => `0 2px 10px rgb(0 0 0 / ${alpha})`;
-// Without its shadow, which would show around the closed bar.
-const tucked = {scale: 0.9, boxShadow: shadow(0)};
+const remindersCard = {
+    // Without its shadow, which would show around the closed bar.
+    tucked: {scale: 0.9, boxShadow: shadow(0)},
+    rest: {scale: 1, boxShadow: shadow(0.08)},
+};
 
 // Shows the reminders card down to 20px under the pin list card's top edge; it
 // is taller than the closed bar and would stick out below. Closed, the clip also
@@ -229,9 +247,10 @@ const RemindersCard = () => (
         <div className="pb-2">
             <motion.div
                 className="pointer-events-auto origin-top rounded-[10px] bg-white"
-                initial={tucked}
-                animate={{scale: 1, boxShadow: shadow(0.08)}}
-                exit={tucked}
+                variants={remindersCard}
+                initial="tucked"
+                animate="rest"
+                exit="tucked"
                 transition={spring}>
                 <Reminders />
             </motion.div>
